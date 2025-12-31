@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dukundumurimo - Warehouse Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+        :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#c9d1d9;--primary:#238636;--success:#238636;--error:#f85149;--warning:#d29922;--info:#58a6ff}
+        body{background:var(--bg);color:var(--text);min-height:100vh}
+        /* Login */
+        .login-container{max-width:400px;margin:5rem auto;padding:2rem;background:var(--card);border:1px solid var(--border);border-radius:8px;text-align:center}
+        .logo{text-align:center;margin-bottom:2rem}
+        .logo h1{display:flex;align-items:center;justify-content:center;gap:0.75rem;font-size:1.75rem;color:white}
+        .btn{padding:0.75rem;border-radius:6px;border:none;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:0.5rem}
+        .btn-primary{background:var(--primary);color:white}
+        .login-btn{width:100%;padding:1rem;font-size:1rem}
+        /* Dashboard */
+        .dashboard{display:none}
+        .header{background:var(--card);border-bottom:1px solid var(--border);padding:1rem;position:sticky;top:0;z-index:100}
+        .header-container{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+        .nav-links{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+        .nav-link{color:var(--text);text-decoration:none;font-size:0.875rem;padding:0.375rem 0.75rem;border-radius:6px}
+        .nav-link:hover{background:rgba(255,255,255,0.08)}
+        .nav-link.active{background:rgba(35,134,54,0.2);color:var(--primary)}
+        .btn-logout{background:rgba(248,81,73,0.1);color:var(--error);border:1px solid var(--error)}
+        .container{max-width:1200px;margin:0 auto;padding:2rem 1rem}
+        .page-title{font-size:1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:0.75rem}
+        /* Analytics Dashboard */
+        .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-bottom:2rem}
+        .analytics-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.5rem}
+        .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+        .card-title{font-size:1rem;font-weight:600;color:var(--text)}
+        .card-value{font-size:2rem;font-weight:600;margin-bottom:0.5rem}
+        .card-trend{display:flex;align-items:center;gap:0.25rem;font-size:0.875rem}
+        .trend-up{color:var(--success)}
+        .trend-down{color:var(--error)}
+        .progress-bar{height:6px;background:rgba(255,255,255,0.1);border-radius:3px;margin-top:1rem;overflow:hidden}
+        .progress-fill{height:100%;background:var(--primary);border-radius:3px}
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-bottom:2rem}
+        .stat-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.5rem;text-align:center}
+        .stat-value{font-size:2rem;font-weight:600;margin-bottom:0.5rem}
+        .stat-label{font-size:0.875rem;color:#8b949e}
+        .chart-container{height:200px;margin-top:1rem;position:relative}
+        .chart-bar{position:absolute;bottom:0;background:var(--primary);border-radius:4px 4px 0 0;width:30px}
+        .table-container{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:1.5rem}
+        .data-table{width:100%;border-collapse:collapse;font-size:0.875rem}
+        .data-table th{background:var(--card);padding:1rem;text-align:left;font-weight:600;border-bottom:1px solid var(--border)}
+        .data-table td{padding:1rem;border-bottom:1px solid var(--border)}
+        .data-table tr:hover{background:rgba(255,255,255,0.03)}
+        .action-btns{display:flex;gap:0.5rem}
+        .btn-sm{padding:0.375rem 0.75rem;font-size:0.75rem;border-radius:4px;border:none;cursor:pointer}
+        .btn-edit{background:rgba(210,153,34,0.1);color:var(--warning);border:1px solid var(--warning)}
+        .btn-delete{background:rgba(248,81,73,0.1);color:var(--error);border:1px solid var(--error)}
+        .toast-container{position:fixed;top:20px;right:20px;z-index:1000}
+        .toast{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1rem 1.5rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.75rem;transform:translateX(400px);transition:transform 0.3s ease}
+        .toast.show{transform:translateX(0)}
+        .toast-success{border-left:4px solid var(--success)}
+        .toast-error{border-left:4px solid var(--error)}
+        .toast-warning{border-left:4px solid var(--warning)}
+        .status-badge{padding:0.25rem 0.75rem;border-radius:12px;font-size:0.75rem;font-weight:500}
+        .status-success{background:rgba(35,134,54,0.15);color:var(--success)}
+        .status-warning{background:rgba(210,153,34,0.15);color:var(--warning)}
+        .status-error{background:rgba(248,81,73,0.15);color:var(--error)}
+        @media(max-width:768px){.login-container{margin:2rem 1rem;padding:1.5rem}.header-container{flex-direction:column}.nav-links{width:100%}.dashboard-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:1fr}.data-table{font-size:0.75rem}.data-table th,.data-table td{padding:0.75rem 0.5rem}}
+    </style>
+</head>
+<body>
+    <div id="loginPage">
+        <div class="login-container">
+            <div class="logo"><h1><i class="fas fa-warehouse"></i>Dukundumurimo</h1><p style="color:#8b949e;margin-top:0.5rem">Warehouse Management System</p></div>
+            <button id="loginBtn" class="btn btn-primary login-btn"><i class="fas fa-sign-in-alt"></i>Enter System</button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="dashboard">
+        <div class="toast-container" id="toastContainer"></div>
+        <header class="header"><div class="header-container">
+            <div class="logo" style="color:white;display:flex;align-items:center;gap:0.75rem"><i class="fas fa-warehouse"></i><span>Dukundumurimo</span></div>
+            <nav class="nav-links">
+                <a href="#" class="nav-link active" data-module="dashboard"><i class="fas fa-tachometer-alt"></i>Dashboard</a>
+                <a href="#" class="nav-link" data-module="foods"><i class="fas fa-apple-alt"></i>Foods</a>
+                <a href="#" class="nav-link" data-module="import"><i class="fas fa-download"></i>Import</a>
+                <a href="#" class="nav-link" data-module="export"><i class="fas fa-upload"></i>Export</a>
+                <a href="#" class="nav-link" data-module="reports"><i class="fas fa-chart-bar"></i>Reports</a>
+            </nav>
+            <button id="logoutBtn" class="btn btn-logout"><i class="fas fa-sign-out-alt"></i>Logout</button>
+        </div></header>
+
+        <main class="container">
+            <div id="dashboardModule" class="form-section active">
+                <h2 class="page-title"><i class="fas fa-tachometer-alt"></i>Dashboard Analytics</h2>
+                
+                <!-- Quick Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalFoods">0</div>
+                        <div class="stat-label">Total Food Items</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalImports">0 kg</div>
+                        <div class="stat-label">Total Imports</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalExports">0 kg</div>
+                        <div class="stat-label">Total Exports</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalStock">0 kg</div>
+                        <div class="stat-label">Available Stock</div>
+                    </div>
+                </div>
+
+                <!-- Analytics Cards -->
+                <div class="dashboard-grid">
+                    <div class="analytics-card">
+                        <div class="card-header">
+                            <div class="card-title">Stock Status</div>
+                            <div class="card-trend trend-up"><i class="fas fa-chart-line"></i> Live</div>
+                        </div>
+                        <div class="card-value" id="stockStatus">Good</div>
+                        <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+                        <div style="margin-top:1rem;font-size:0.875rem;color:#8b949e" id="stockDetail">Stock levels are optimal</div>
+                    </div>
+
+                    <div class="analytics-card">
+                        <div class="card-header">
+                            <div class="card-title">Recent Activity</div>
+                            <div class="card-trend"><i class="fas fa-clock"></i> Today</div>
+                        </div>
+                        <div style="margin-top:1rem">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem"><span>Food Added</span><span id="foodsToday">0</span></div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem"><span>Imports</span><span id="importsToday">0</span></div>
+                            <div style="display:flex;justify-content:space-between"><span>Exports</span><span id="exportsToday">0</span></div>
+                        </div>
+                    </div>
+
+                    <div class="analytics-card">
+                        <div class="card-header">
+                            <div class="card-title">Warehouse Health</div>
+                            <div class="card-trend trend-up"><i class="fas fa-heartbeat"></i> 98%</div>
+                        </div>
+                        <div class="chart-container" id="stockChart">
+                            <!-- Chart bars will be inserted here -->
+                        </div>
+                        <div style="margin-top:1rem;font-size:0.875rem;color:#8b949e">Stock distribution by food type</div>
+                    </div>
+                </div>
+
+                <!-- Recent Imports & Exports -->
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-top:2rem">
+                    <div>
+                        <h3 style="margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem"><i class="fas fa-download"></i>Recent Imports</h3>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead><tr><th>Food</th><th>Date</th><th>Quantity</th></tr></thead>
+                                <tbody id="recentImports"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 style="margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem"><i class="fas fa-upload"></i>Recent Exports</h3>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead><tr><th>Food</th><th>Date</th><th>Quantity</th></tr></thead>
+                                <tbody id="recentExports"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Low Stock Alert -->
+                <div style="margin-top:2rem">
+                    <h3 style="margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem"><i class="fas fa-exclamation-triangle"></i>Low Stock Alerts</h3>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>Food Item</th><th>Current Stock</th><th>Status</th><th>Action</th></tr></thead>
+                            <tbody id="lowStockAlerts"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Foods Module -->
+            <div id="foodsModule" class="form-section">
+                <h2 class="page-title"><i class="fas fa-apple-alt"></i>Manage Foods</h2>
+                <div class="card"><h3 style="margin-bottom:1rem">Add New Food</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem">
+                        <input type="text" id="foodName" class="form-input" placeholder="Food Name">
+                        <input type="text" id="foodOwner" class="form-input" placeholder="Owner Name">
+                    </div>
+                    <button id="addFoodBtn" class="btn btn-primary"><i class="fas fa-plus"></i>Add Food</button>
+                </div>
+                <div class="table-container"><table class="data-table"><thead><tr><th>Food ID</th><th>Food Name</th><th>Owner</th><th>Actions</th></tr></thead><tbody id="foodsTable"></tbody></table></div>
+            </div>
+
+            <!-- Import Module -->
+            <div id="importModule" class="form-section">
+                <h2 class="page-title"><i class="fas fa-download"></i>Record Import</h2>
+                <div class="card"><h3 style="margin-bottom:1rem">New Import</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem">
+                        <select id="importFood" class="form-input"><option value="">Select Food</option></select>
+                        <input type="date" id="importDate" class="form-input">
+                        <input type="number" id="importQuantity" class="form-input" placeholder="Quantity (kg)" min="1">
+                    </div>
+                    <button id="addImportBtn" class="btn btn-primary"><i class="fas fa-save"></i>Record Import</button>
+                </div>
+                <div class="table-container"><table class="data-table"><thead><tr><th>Import ID</th><th>Food Name</th><th>Import Date</th><th>Quantity</th><th>Actions</th></tr></thead><tbody id="importsTable"></tbody></table></div>
+            </div>
+
+            <!-- Export Module -->
+            <div id="exportModule" class="form-section">
+                <h2 class="page-title"><i class="fas fa-upload"></i>Record Export</h2>
+                <div class="card"><h3 style="margin-bottom:1rem">New Export</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem">
+                        <select id="exportFood" class="form-input"><option value="">Select Food</option></select>
+                        <input type="date" id="exportDate" class="form-input">
+                        <input type="number" id="exportQuantity" class="form-input" placeholder="Quantity (kg)" min="1">
+                    </div>
+                    <button id="addExportBtn" class="btn btn-primary"><i class="fas fa-save"></i>Record Export</button>
+                </div>
+                <div class="table-container"><table class="data-table"><thead><tr><th>Export ID</th><th>Food Name</th><th>Export Date</th><th>Quantity</th><th>Actions</th></tr></thead><tbody id="exportsTable"></tbody></table></div>
+            </div>
+
+            <!-- Reports Module -->
+            <div id="reportsModule" class="form-section">
+                <h2 class="page-title"><i class="fas fa-chart-bar"></i>Reports</h2>
+                <div class="card">
+                    <button id="generateReportBtn" class="btn btn-primary"><i class="fas fa-sync-alt"></i>Generate Full Report</button>
+                </div>
+                <div class="table-container"><table class="data-table"><thead><tr><th>Food Name</th><th>Imported</th><th>Exported</th><th>Stock</th><th>Status</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Data
+        let foods = [{id:1,name:"Beans",owner:"Agro Rwanda Ltd"},{id:2,name:"Rice",owner:"Rica Foods"},{id:3,name:"Cassava Flour",owner:"Muhanga Milling"},{id:4,name:"Maize Flour",owner:"Golden Harvest"}];
+        let imports = [{id:1,foodId:1,foodName:"Beans",date:"2025-01-15",quantity:500},{id:2,foodId:2,foodName:"Rice",date:"2025-01-16",quantity:300},{id:3,foodId:3,foodName:"Cassava Flour",date:"2025-01-18",quantity:750}];
+        let exports = [{id:1,foodId:1,foodName:"Beans",date:"2025-01-17",quantity:250},{id:2,foodId:2,foodName:"Rice",date:"2025-01-19",quantity:150},{id:3,foodId:3,foodName:"Cassava Flour",date:"2025-01-20",quantity:300}];
+
+        // Toast
+        function showToast(m,t='success'){let c=document.getElementById('toastContainer');if(!c)return;let e=document.createElement('div');e.className=`toast toast-${t}`;e.innerHTML=`<i class="fas ${t=='success'?'fa-check-circle':t=='error'?'fa-exclamation-circle':t=='warning'?'fa-exclamation-triangle':'fa-info-circle'}"></i><div>${m}</div>`;c.appendChild(e);setTimeout(()=>e.classList.add('show'),10);setTimeout(()=>{e.classList.remove('show');setTimeout(()=>e.parentNode.removeChild(e),300)},4000)}
+
+        // Dashboard Analytics
+        function updateDashboard(){
+            // Update stats
+            document.getElementById('totalFoods').textContent=foods.length;
+            let ti=imports.reduce((s,i)=>s+i.quantity,0);
+            let te=exports.reduce((s,e)=>s+e.quantity,0);
+            let ts=ti-te;
+            document.getElementById('totalImports').textContent=ti.toLocaleString()+' kg';
+            document.getElementById('totalExports').textContent=te.toLocaleString()+' kg';
+            document.getElementById('totalStock').textContent=ts.toLocaleString()+' kg';
+            
+            // Stock status
+            let status='Good';
+            let statusColor='success';
+            if(ts<100){status='Low';statusColor='warning'}
+            if(ts<=0){status='Critical';statusColor='error'}
+            document.getElementById('stockStatus').textContent=status;
+            document.getElementById('stockStatus').className='card-value trend-'+statusColor;
+            
+            // Today's activity
+            let today=new Date().toISOString().split('T')[0];
+            let foodsToday=foods.filter(f=>f.id>4).length;
+            let importsToday=imports.filter(i=>i.date===today).length;
+            let exportsToday=exports.filter(e=>e.date===today).length;
+            document.getElementById('foodsToday').textContent=foodsToday;
+            document.getElementById('importsToday').textContent=importsToday;
+            document.getElementById('exportsToday').textContent=exportsToday;
+            
+            // Stock chart
+            let chart=document.getElementById('stockChart');
+            chart.innerHTML='';
+            let maxQty=Math.max(...foods.map(f=>{
+                let fi=imports.filter(i=>i.foodId===f.id).reduce((s,i)=>s+i.quantity,0);
+                let fe=exports.filter(e=>e.foodId===f.id).reduce((s,e)=>s+e.quantity,0);
+                return fi-fe;
+            }));
+            foods.forEach((f,index)=>{
+                let fi=imports.filter(i=>i.foodId===f.id).reduce((s,i)=>s+i.quantity,0);
+                let fe=exports.filter(e=>e.foodId===f.id).reduce((s,e)=>s+e.quantity,0);
+                let stock=fi-fe;
+                let height=(stock/maxQty)*180;
+                let bar=document.createElement('div');
+                bar.className='chart-bar';
+                bar.style.left=(index*40+10)+'px';
+                bar.style.height=height+'px';
+                bar.style.width='30px';
+                bar.style.background=stock>100?'var(--success)':stock>50?'var(--warning)':'var(--error)';
+                chart.appendChild(bar);
+            });
+            
+            // Recent imports/exports
+            let recentImports=document.getElementById('recentImports');
+            recentImports.innerHTML='';
+            imports.slice(-3).reverse().forEach(i=>{
+                recentImports.innerHTML+=`<tr><td>${i.foodName}</td><td>${i.date}</td><td>${i.quantity} kg</td></tr>`;
+            });
+            
+            let recentExports=document.getElementById('recentExports');
+            recentExports.innerHTML='';
+            exports.slice(-3).reverse().forEach(e=>{
+                recentExports.innerHTML+=`<tr><td>${e.foodName}</td><td>${e.date}</td><td>${e.quantity} kg</td></tr>`;
+            });
+            
+            // Low stock alerts
+            let alerts=document.getElementById('lowStockAlerts');
+            alerts.innerHTML='';
+            foods.forEach(f=>{
+                let fi=imports.filter(i=>i.foodId===f.id).reduce((s,i)=>s+i.quantity,0);
+                let fe=exports.filter(e=>e.foodId===f.id).reduce((s,e)=>s+e.quantity,0);
+                let stock=fi-fe;
+                if(stock<100){
+                    let status=stock>50?'Low':'Critical';
+                    let statusClass=stock>50?'warning':'error';
+                    alerts.innerHTML+=`<tr><td>${f.name}</td><td>${stock} kg</td><td><span class="status-badge status-${statusClass}">${status}</span></td><td><button class="btn-sm" onclick="addImportForFood(${f.id})" style="background:var(--primary);color:white">Re-stock</button></td></tr>`;
+                }
+            });
+            if(alerts.innerHTML===''){
+                alerts.innerHTML='<tr><td colspan="4" style="text-align:center;color:#8b949e">All stock levels are good</td></tr>';
+            }
+        }
+
+        // Helpers
+        function updateFoodSelects(){
+            let i=document.getElementById('importFood'),e=document.getElementById('exportFood');
+            if(!i||!e)return;
+            while(i.options.length>1)i.remove(1);
+            while(e.options.length>1)e.remove(1);
+            foods.forEach(f=>{i.add(new Option(`${f.name} (${f.owner})`,f.id));e.add(new Option(`${f.name} (${f.owner})`,f.id))});
+        }
+        function loadFoods(){let t=document.getElementById('foodsTable');if(!t)return;t.innerHTML='';foods.forEach(f=>{t.innerHTML+=`<tr><td>F${f.id.toString().padStart(3,'0')}</td><td>${f.name}</td><td>${f.owner}</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editFood(${f.id})"><i class="fas fa-edit"></i>Edit</button><button class="btn-sm btn-delete" onclick="deleteFood(${f.id})"><i class="fas fa-trash"></i>Delete</button></div></td></tr>`})}
+        function loadImports(){let t=document.getElementById('importsTable');if(!t)return;t.innerHTML='';imports.forEach(i=>{t.innerHTML+=`<tr><td>IMP${i.id.toString().padStart(3,'0')}</td><td>${i.foodName}</td><td>${i.date}</td><td>${i.quantity} kg</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editImport(${i.id})"><i class="fas fa-edit"></i>Edit</button><button class="btn-sm btn-delete" onclick="deleteImport(${i.id})"><i class="fas fa-trash"></i>Delete</button></div></td></tr>`})}
+        function loadExports(){let t=document.getElementById('exportsTable');if(!t)return;t.innerHTML='';exports.forEach(e=>{t.innerHTML+=`<tr><td>EXP${e.id.toString().padStart(3,'0')}</td><td>${e.foodName}</td><td>${e.date}</td><td>${e.quantity} kg</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editExport(${e.id})"><i class="fas fa-edit"></i>Edit</button><button class="btn-sm btn-delete" onclick="deleteExport(${e.id})"><i class="fas fa-trash"></i>Delete</button></div></td></tr>`})}
+        function generateReport(){
+            let tf=foods.length,ti=imports.reduce((s,i)=>s+i.quantity,0),te=exports.reduce((s,e)=>s+e.quantity,0),ts=ti-te;
+            let rt=document.getElementById('reportTable');if(!rt)return;rt.innerHTML='';
+            foods.forEach(f=>{
+                let fi=imports.filter(i=>i.foodId===f.id).reduce((s,i)=>s+i.quantity,0);
+                let fe=exports.filter(e=>e.foodId===f.id).reduce((s,e)=>s+e.quantity,0);
+                let r=fi-fe,s=r>100?'Good':r>0?'Low':'Out',c=r>100?'success':r>0?'warning':'error';
+                rt.innerHTML+=`<tr><td>${f.name}</td><td>${fi.toLocaleString()} kg</td><td>${fe.toLocaleString()} kg</td><td>${r.toLocaleString()} kg</td><td><span class="status-badge status-${c}">${s}</span></td></tr>`;
+            });
+        }
+
+        // Events
+        document.addEventListener('DOMContentLoaded',function(){
+            // Set dates
+            let today=new Date().toISOString().split('T')[0];
+            document.getElementById('importDate').value=today;
+            document.getElementById('exportDate').value=today;
+            
+            // Login
+            document.getElementById('loginBtn').addEventListener('click',function(){
+                document.getElementById('loginPage').style.display='none';
+                document.getElementById('dashboard').style.display='block';
+                loadFoods();loadImports();loadExports();updateFoodSelects();updateDashboard();
+                showToast('Welcome to Warehouse Analytics Dashboard!','success');
+            });
+            
+            // Navigation
+            document.querySelectorAll('.nav-link, .module-card').forEach(i=>{
+                i.addEventListener('click',function(e){
+                    e.preventDefault();
+                    let m=this.getAttribute('data-module');
+                    document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+                    this.classList.add('active');
+                    document.querySelectorAll('.form-section').forEach(s=>s.classList.remove('active'));
+                    let me=document.getElementById(m+'Module');
+                    if(me)me.classList.add('active');
+                    if(m==='dashboard')updateDashboard();
+                });
+            });
+            
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click',function(){
+                if(confirm('Logout?')){
+                    document.getElementById('dashboard').style.display='none';
+                    document.getElementById('loginPage').style.display='block';
+                    showToast('Logged out','info');
+                }
+            });
+            
+            // Add Food
+            document.getElementById('addFoodBtn').addEventListener('click',function(){
+                let n=document.getElementById('foodName').value.trim(),o=document.getElementById('foodOwner').value.trim();
+                if(!n||!o){showToast('Enter both food name and owner','warning');return}
+                foods.push({id:foods.length+1,name:n,owner:o});
+                document.getElementById('foodName').value='';document.getElementById('foodOwner').value='';
+                loadFoods();updateFoodSelects();updateDashboard();
+                showToast(`Food "${n}" added!`,'success');
+            });
+            
+            // Add Import
+            document.getElementById('addImportBtn').addEventListener('click',function(){
+                let f=parseInt(document.getElementById('importFood').value),d=document.getElementById('importDate').value,q=parseInt(document.getElementById('importQuantity').value);
+                if(!f||!d||!q||q<=0){showToast('Select food and enter quantity','warning');return}
+                let food=foods.find(fo=>fo.id===f);if(!food){showToast('Food not found','error');return}
+                imports.push({id:imports.length+1,foodId:f,foodName:food.name,date:d,quantity:q});
+                document.getElementById('importQuantity').value='';
+                loadImports();updateDashboard();
+                showToast(`Imported ${q}kg of ${food.name}`,'success');
+            });
+            
+            // Add Export
+            document.getElementById('addExportBtn').addEventListener('click',function(){
+                let f=parseInt(document.getElementById('exportFood').value),d=document.getElementById('exportDate').value,q=parseInt(document.getElementById('exportQuantity').value);
+                if(!f||!d||!q||q<=0){showToast('Select food and enter quantity','warning');return}
+                let food=foods.find(fo=>fo.id===f);if(!food){showToast('Food not found','error');return}
+                exports.push({id:exports.length+1,foodId:f,foodName:food.name,date:d,quantity:q});
+                document.getElementById('exportQuantity').value='';
+                loadExports();updateDashboard();
+                showToast(`Exported ${q}kg of ${food.name}`,'success');
+            });
+            
+            // Generate Report
+            document.getElementById('generateReportBtn').addEventListener('click',function(){
+                generateReport();showToast('Report generated!','success');
+            });
+        });
+
+        // Global functions
+        window.addImportForFood=function(id){
+            let food=foods.find(f=>f.id===id);
+            if(!food){showToast('Food not found','error');return}
+            document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+            document.querySelector('[data-module="import"]').classList.add('active');
+            document.querySelectorAll('.form-section').forEach(s=>s.classList.remove('active'));
+            document.getElementById('importModule').classList.add('active');
+            document.getElementById('importFood').value=id;
+            document.getElementById('importQuantity').focus();
+            showToast(`Ready to import ${food.name}`,'info');
+        };
+        window.editFood=function(id){
+            let f=foods.find(f=>f.id===id);if(!f){showToast('Food not found','error');return}
+            let n=prompt('Food name:',f.name);if(!n)return;
+            let o=prompt('Owner:',f.owner);if(!o)return;
+            f.name=n.trim();f.owner=o.trim();
+            imports.filter(i=>i.foodId===id).forEach(i=>i.foodName=n.trim());
+            exports.filter(e=>e.foodId===id).forEach(e=>e.foodName=n.trim());
+            loadFoods();loadImports();loadExports();updateFoodSelects();updateDashboard();
+            showToast(`Food "${n}" updated!`,'success');
+        };
+        window.deleteFood=function(id){
+            let f=foods.find(f=>f.id===id);if(!f){showToast('Food not found','error');return}
+            if(!confirm(`Delete "${f.name}" and all related records?`))return;
+            foods=foods.filter(f=>f.id!==id);
+            imports=imports.filter(i=>i.foodId!==id);
+            exports=exports.filter(e=>e.foodId!==id);
+            loadFoods();loadImports();loadExports();updateFoodSelects();updateDashboard();
+            showToast(`Food "${f.name}" deleted!`,'success');
+        };
+        window.editImport=function(id){
+            let i=imports.find(i=>i.id===id);if(!i){showToast('Import not found','error');return}
+            let q=parseInt(prompt('Quantity (kg):',i.quantity));if(!q||q<=0){showToast('Invalid quantity','warning');return}
+            i.quantity=q;loadImports();updateDashboard();showToast(`Import updated for ${i.foodName}`,'success');
+        };
+        window.deleteImport=function(id){
+            let i=imports.find(i=>i.id===id);if(!i){showToast('Import not found','error');return}
+            if(!confirm(`Delete import of ${i.quantity}kg ${i.foodName}?`))return;
+            imports=imports.filter(im=>im.id!==id);loadImports();updateDashboard();showToast(`Import deleted for ${i.foodName}`,'success');
+        };
+        window.editExport=function(id){
+            let e=exports.find(e=>e.id===id);if(!e){showToast('Export not found','error');return}
+            let q=parseInt(prompt('Quantity (kg):',e.quantity));if(!q||q<=0){showToast('Invalid quantity','warning');return}
+            e.quantity=q;loadExports();updateDashboard();showToast(`Export updated for ${e.foodName}`,'success');
+        };
+        window.deleteExport=function(id){
+            let e=exports.find(e=>e.id===id);if(!e){showToast('Export not found','error');return}
+            if(!confirm(`Delete export of ${e.quantity}kg ${e.foodName}?`))return;
+            exports=exports.filter(ex=>ex.id!==id);loadExports();updateDashboard();showToast(`Export deleted for ${e.foodName}`,'success');
+        };
+    </script>
+</body>
+</html>
